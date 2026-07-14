@@ -1,0 +1,44 @@
+[
+  {
+    "account": "9129837294",
+    "name": "HA NAM NINH",
+    "settlementStatus": "ACSP",
+    "de039": "00"
+  },
+  {
+    "account": "9704060129837294",
+    "name": "HA NAM NINH",
+    "settlementStatus": "ACSP",
+    "de039": "00"
+  },
+  {
+    "account": "0129837244",
+    "name": "HA NAM NINH",
+    "settlementStatus": "ACSP",
+    "de039": "ERR-0029"
+  },
+  {
+    "account": "0129837246",
+    "name": "Nguyen Van Napas",
+    "settlementStatus": "ACSP",
+    "de039": "ERR-0029"
+  },
+  {
+    "account": "9129837296",
+    "name": "NGUYEN NGOC DUC",
+    "settlementStatus": "RJCT",
+    "de039": "ERR-0031"
+  },
+  {
+    "account": "912983726896",
+    "name": "NGUYEN VAN SON",
+    "settlementStatus": "RJCT",
+    "de039": "ERR-0029"
+  },
+  {
+    "account": "9010247910",
+    "name": "TRAN TAT THANG",
+    "settlementStatus": "ACSP",
+    "de039": "ERR-0031"
+  }
+]

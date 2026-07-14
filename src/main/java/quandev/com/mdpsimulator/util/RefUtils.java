@@ -1,127 +1,73 @@
-package js.technology.sgbibft2commonlibrary.util;
+package quandev.com.mdpsimulator.util;
 
 import io.hypersistence.tsid.TSID;
-import js.technology.sgbibft2commonlibrary.constant.DisputeConstant;
-import js.technology.sgbibft2commonlibrary.constant.Iso8583Constant;
-import js.technology.sgbibft2commonlibrary.entity.inquiry.TransactionInquiryInEntity;
-import js.technology.sgbibft2commonlibrary.entity.inquiry.TransactionInquiryOutEntity;
-import js.technology.sgbibft2commonlibrary.entity.report.ReportReconciliationNapasEntity;
-import js.technology.sgbibft2commonlibrary.entity.report.ReportTimeoutTransNapasEntity;
-import js.technology.sgbibft2commonlibrary.entity.transfer.TransactionTransferInEntity;
-import js.technology.sgbibft2commonlibrary.entity.transfer.TransactionTransferOutEntity;
-import lombok.NonNull;
-import org.apache.commons.lang3.StringUtils;
-import org.jpos.iso.ISOMsg;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class RefUtils {
 
-    public static String generateRefIdInquiry(TransactionInquiryInEntity t) {
-        return t.getDe011() + t.getDe012() + t.getDe013() + t.getDe032() + t.getDe041();
+    private static final String CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final DateTimeFormatter TIMESTAMP_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
+
+    /**
+     * Hàm dùng chung để tạo ID theo cấu trúc PSS: 4 + 8 + 17 + 6 = 35 ký tự
+     *
+     * @param prefix 4 ký tự (Mã dịch vụ hoặc Mã thông điệp)
+     * @param bic    8 ký tự (Mã BIC của tổ chức gửi)
+     * @param suffix 6 ký tự (Chuỗi ngẫu nhiên hoặc mã tham chiếu nội bộ)
+     * @return Chuỗi ID định dạng 35 ký tự
+     */
+    private static String generateBaseId(String prefix, String bic, String suffix) {
+        String timestamp = LocalDateTime.now().format(TIMESTAMP_FORMATTER);
+        return prefix + bic + timestamp + suffix;
     }
 
-    public static String generateRefIdInquiry(TransactionInquiryOutEntity t) {
-        return t.getDe011() + t.getDe012() + t.getDe013() + t.getDe032() + t.getDe041();
-    }
-
-    public static String generateRefIdInquiry(ISOMsg isoMsg) {
-        return isoMsg.getString(11) + isoMsg.getString(12) +
-                isoMsg.getString(13) + isoMsg.getString(32) + isoMsg.getString(41);
-    }
-
-
-    public static String generateRefIdTransfer(TransactionTransferInEntity t) {
-        return generateRefIdTransfer(t.getDe011() , t.getDe012() , t.getDe013() , t.getDe032() , t.getDe041());
-    }
-
-    public static String generateRefIdTransfer(TransactionTransferOutEntity t) {
-        return generateRefIdTransfer(t.getDe011() , t.getDe012() , t.getDe013() , t.getDe032() , t.getDe041());
-    }
-
-    public static String generateRefIdTransfer(ReportReconciliationNapasEntity t) {
-        return generateRefIdTransfer(t.getTxdSystemTrace() , t.getTxdLocalTime() , t.getTxdLocalDate() , t.getTxdSendingMember() , t.getTxdCardAcceptorTerminalId());
-    }
-
-    public static String generateRefIdTransfer(ReportTimeoutTransNapasEntity t) {
-        return generateRefIdTransfer(t.getTxdSystemTrace() , t.getTxdLocalTime() , t.getTxdLocalDate() , t.getTxdSendingMember() , t.getTxdCardAcceptorTerminalId());
-    }
-
-    public static String generateRefIdTransfer(ISOMsg isoMsg) {
-        return generateRefIdTransfer(isoMsg.getString(11) , isoMsg.getString(12) , isoMsg.getString(13) , isoMsg.getString(32) , isoMsg.getString(41));
-    }
-
-    public static String generateRefIdTransfer(String de011, String de012, String de013, String de032, String de041) {
-        return  de011 + de012 + de013 + de032 + de041;
-    }
-
-
-    public static String generateDisputeSenderReference(@NonNull String messageType,
-                                                        @NonNull String originalTrace,
-                                                        @NonNull String disputeTypeCode) {
-
-//        // 1. RRRR: Message type code for disputeRequest
-
-        // 2. 9704xx: Acquirer ID from the original transaction
-
-        // 3. MMDD: Current month and day
-        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("MMddHHmmssyyyy");
-        String currentDate = LocalDateTime.now().format(dateFormatter);
-
-        // 6. SSSS: Random part based on dispute type
-        // First 2 characters are "02" for dispute service
-        // Last 2 characters come from the DisputeType enum
-        String randomPart = "02" + DisputeConstant.DisputeTypeCode.getDisputeTypeCode(disputeTypeCode).getCode();
-
-        // 7. NNNNNN: Trace number from the original transaction (padded to 6 digits)
-
-
-        // Concatenate all components
-        return new StringBuilder()
-                .append(messageType)
-                .append(Iso8583Constant.BANK_DEFAULT_ID)
-                .append(currentDate)
-                .append(randomPart)
-                .append(originalTrace)
-                .toString();
-    }
-
-
-    public static String generateSenderRefId(@NonNull String restMti, String systemIdOrRefNumber) {
-        LocalDateTime currentDate = LocalDateTime.now();
-        String senderRefer_Prefix1 = restMti;
-        String senderRefer_Prefix2 = Iso8583Constant.BANK_DEFAULT_ID;
-        String senderRefer_Prefix3 = SystemDateUtils.formatMMdd(currentDate);
-        String senderRefer_Prefix4 = SystemDateUtils.formatHHmmss(currentDate);
-        String senderRefer_Prefix5 = SystemDateUtils.formatYYYY(currentDate);
-        String senderRefer_Prefix6 = SystemRandomUtils.randomAlphanumeric(4).toLowerCase();
-        String senderRefer_Prefix7 = "";
-
-        if (StringUtils.isNotBlank(systemIdOrRefNumber)) {
-            if (systemIdOrRefNumber.length() > 6) {
-                senderRefer_Prefix7 = systemIdOrRefNumber.substring(systemIdOrRefNumber.length() - 6);
-            } else {
-                senderRefer_Prefix7 = StringUtils.leftPad(systemIdOrRefNumber, 6, '0');
-            }
-        } else {
-            senderRefer_Prefix7 = SystemRandomUtils.randomNumeric(6);
+    /**
+     * Sinh chuỗi ngẫu nhiên 6 ký tự (số và chữ in hoa)
+     */
+    private static String generateRandomSuffix() {
+        StringBuilder sb = new StringBuilder(6);
+        for (int i = 0; i < 6; i++) {
+            sb.append(CHARS.charAt(RANDOM.nextInt(CHARS.length())));
         }
-
-        return senderRefer_Prefix1 + senderRefer_Prefix2 + senderRefer_Prefix3 + senderRefer_Prefix4 + senderRefer_Prefix5 + senderRefer_Prefix6 + senderRefer_Prefix7;
+        return sb.toString();
     }
 
-    public static String buildDisputeId(LocalDateTime localDateTime, String de063) {
-        LocalDateTime localDateTimeUTC = localDateTime.atZone(ZoneId.systemDefault()).withZoneSameInstant(ZoneOffset.UTC).toLocalDateTime();
+    /**
+     * 1. Gen bizMsgIdr: Định danh duy nhất cho luồng nghiệp vụ
+     * Cấu trúc: [Mã dịch vụ-4][Mã BIC-8][Timestamp-17][Chuỗi random-6] [1]
+     */
+    public static String generateBizMsgIdr(String serviceCode, String senderBic) {
+        // serviceCode: 0100 (Inquiry), 0200 (Transfer), 0300 (Refund)... [1]
+        return generateBaseId(serviceCode, senderBic, generateRandomSuffix());
+    }
 
-        String Y = localDateTimeUTC.format(DateTimeFormatter.ofPattern("yyyy")).substring(3);
-        String BIC = "SBIT";
-        String transRef = de063.substring(de063.length() - 8);
-        return Y + "B" + SystemRandomUtils.randomNumeric(2) + BIC + transRef;
+    /**
+     * 2. Gen msgId: Định danh duy nhất cho bản tin (pacs.008, camt.003...)
+     * Cấu trúc: [Mã thông điệp-4][Mã BIC-8][Timestamp-17][Chuỗi random-6] [2]
+     */
+    public static String generateMsgId(String msgTypePrefix, String senderBic) {
+        // msgTypePrefix: CA03, PA08, PA02... [4]
+        return generateBaseId(msgTypePrefix, senderBic, generateRandomSuffix());
+    }
+
+    /**
+     * 3. Gen txId: Định danh duy nhất cho 1 giao dịch của TCTV
+     * Cấu trúc: [Mã dịch vụ-4][Mã BIC-8][Timestamp-17][Reference-6] [3]
+     */
+    public static String generateTxId(String serviceCode, String senderBic, String internalRef) {
+        // internalRef: Mã tham chiếu nội bộ 6 ký tự của ngân hàng [5]
+        // Nếu không có mã tham chiếu cụ thể, có thể dùng chuỗi ngẫu nhiên
+        String suffix = (internalRef != null && internalRef.length() == 6)
+                ? internalRef.toUpperCase()
+                : generateRandomSuffix();
+        return generateBaseId(serviceCode, senderBic, suffix);
     }
 
 

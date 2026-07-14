@@ -1,4 +1,4 @@
-package js.technology.sgbibft2commonlibrary.util;
+package quandev.com.mdpsimulator.util;
 
 import lombok.experimental.UtilityClass;
 import org.springframework.cache.Cache;
